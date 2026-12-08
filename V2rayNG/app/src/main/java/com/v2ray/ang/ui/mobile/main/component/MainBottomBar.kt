@@ -5,6 +5,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,9 +15,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +36,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -71,6 +78,8 @@ fun MainBottomBar(
     displayText: String,
     isRunning: Boolean,
     isDarkTheme: Boolean,
+    selectedTab: MainTab,
+    onTabSelected: (MainTab) -> Unit,
     onAction: (MainAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -101,6 +110,7 @@ fun MainBottomBar(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp)
     ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
         // Forced left-to-right so that the button stays on the physical right edge in every language;
         // the message below gets the real layout direction back.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -152,26 +162,40 @@ fun MainBottomBar(
                         )
                     }
                 }
-                FloatingActionButton(
-                    onClick = {
-                        if (!isRunning) {
-                            scope.launch {
-                                rotationAnim.animateTo(
-                                    targetValue = 720f,
-                                    animationSpec = tween(durationMillis = 3000)
-                                )
-                            }
-                        }
-                        onAction(MainAction.ToggleService)
-                    },
+                val fabBrush = Brush.linearGradient(
+                    listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
+                )
+                val inactiveColor = if (isDarkTheme) colorFabInactiveDark else colorFabInactiveLight
+                Box(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .padding(end = knobInset)
-                        .size(KNOB_SIZE),
-                    shape = CircleShape,
-                    containerColor = if (isRunning) colorFabActive
-                    else if (isDarkTheme) colorFabInactiveDark
-                    else colorFabInactiveLight
+                        .size(KNOB_SIZE)
+                        .shadow(
+                            elevation = if (isRunning) 12.dp else 2.dp,
+                            shape = CircleShape,
+                            ambientColor = MaterialTheme.colorScheme.primary,
+                            spotColor = MaterialTheme.colorScheme.primary
+                        )
+                        .clip(CircleShape)
+                        .background(brush = if (isRunning) fabBrush else SolidColor(inactiveColor))
+                        .clickable(
+                            onClickLabel = stringResource(
+                                if (isRunning) R.string.acc_stop else R.string.acc_start
+                            ),
+                            onClick = {
+                                if (!isRunning) {
+                                    scope.launch {
+                                        rotationAnim.animateTo(
+                                            targetValue = 720f,
+                                            animationSpec = tween(durationMillis = 3000)
+                                        )
+                                    }
+                                }
+                                onAction(MainAction.ToggleService)
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         painter = if (isRunning) painterResource(R.drawable.ic_stop_24dp)
@@ -179,12 +203,57 @@ fun MainBottomBar(
                         contentDescription = stringResource(
                             if (isRunning) R.string.acc_stop else R.string.acc_start
                         ),
-                        tint = Color.White,
+                        tint = if (isRunning) MaterialTheme.colorScheme.onPrimary else Color.White,
                         modifier = Modifier
                             .size(24.dp)
                             .graphicsLayer { rotationZ = rotationAnim.value }
                     )
                 }
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        MainTabRow(selectedTab = selectedTab, onTabSelected = onTabSelected)
+        }
+    }
+}
+
+@Composable
+private fun MainTabRow(selectedTab: MainTab, onTabSelected: (MainTab) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        MainTab.entries.forEach { tab ->
+            val selected = tab == selectedTab
+            val tint = if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurfaceVariant
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(
+                        if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+                    )
+                    .clickable(onClick = { onTabSelected(tab) })
+                    .padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    painter = painterResource(tab.iconRes),
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(22.dp)
+                )
+                Text(
+                    text = stringResource(tab.labelRes),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = tint,
+                    maxLines = 1
+                )
             }
         }
     }

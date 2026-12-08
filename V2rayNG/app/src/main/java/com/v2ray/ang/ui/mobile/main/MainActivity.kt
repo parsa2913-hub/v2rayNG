@@ -90,18 +90,11 @@ open class MainActivity : HelperBaseComponentActivity() {
         mainViewModel.onAction(MainAction.Initialize)
 
         checkAndRequestPermission(PermissionType.POST_NOTIFICATIONS) {}
-        handleRefreshIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
-        handleRefreshIntent(intent)
-    }
-
-    private fun handleRefreshIntent(intent: Intent?) {
-        if (intent?.getBooleanExtra(AppConfig.EXTRA_REFRESH_AFTER_IMPORT, false) == true) {
-            intent.removeExtra(AppConfig.EXTRA_REFRESH_AFTER_IMPORT)
+        if (intent.getBooleanExtra(AppConfig.EXTRA_REFRESH_AFTER_IMPORT, false)) {
             mainViewModel.onAction(MainAction.RefreshGroups)
         }
     }
@@ -136,6 +129,11 @@ open class MainActivity : HelperBaseComponentActivity() {
             }
 
             is MainAction.SelectServer -> setSelectServer(action.guid)
+            is MainAction.SetSmartConnect -> mainViewModel.setSmartConnect(action.enabled) {
+                if (mainViewModel.uiState.value.isRunning) {
+                    LauncherManager.restartServiceOrStart(this, ::requestServiceStart)
+                }
+            }
             is MainAction.EditServer -> editServer(action.guid, action.profile)
             else -> mainViewModel.onAction(action)
         }

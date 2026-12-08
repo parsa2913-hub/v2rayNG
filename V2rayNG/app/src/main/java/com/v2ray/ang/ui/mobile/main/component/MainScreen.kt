@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -37,6 +40,9 @@ import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
 import com.v2ray.ang.ui.mobile.compose.QRCodeDialog
 import com.v2ray.ang.ui.mobile.compose.SubscriptionUpdateDialog
 import com.v2ray.ang.ui.mobile.main.MainAction
+import com.v2ray.ang.R
+import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.NetworkQualityProbe
 import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -58,6 +64,44 @@ fun MainScreen(
     val shareQRCodeBitmap = uiState.shareQRCodeBitmap
 
     val isDarkTheme = LocalDarkTheme.current
+    var currentTab by rememberSaveable { mutableStateOf(MainTab.Home) }
+    var probeEnabled by remember { mutableStateOf(NetworkQualityProbe.isEnabled()) }
+    var probeNoticeShown by remember { mutableStateOf(NetworkQualityProbe.noticeShown()) }
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    // Anonymous quality measurement: only after the notice was shown, only when enabled, and
+    // started a little after launch so it never competes with connecting.
+    LaunchedEffect(probeEnabled, probeNoticeShown) {
+        if (probeEnabled && probeNoticeShown) {
+            kotlinx.coroutines.delay(20_000)
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                NetworkQualityProbe.maybeRun(appContext)
+            }
+        }
+    }
+    if (!probeNoticeShown) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(androidx.compose.ui.res.stringResource(R.string.probe_notice_title)) },
+            text = { Text(androidx.compose.ui.res.stringResource(R.string.probe_notice_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    NetworkQualityProbe.markNoticeShown()
+                    probeNoticeShown = true
+                }) { Text(androidx.compose.ui.res.stringResource(R.string.probe_notice_ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    NetworkQualityProbe.setEnabled(false)
+                    probeEnabled = false
+                    NetworkQualityProbe.markNoticeShown()
+                    probeNoticeShown = true
+                }) { Text(androidx.compose.ui.res.stringResource(R.string.probe_notice_off)) }
+            }
+        )
+    }
+    val selectedServerName = remember(selectedGuid, groups) {
+        selectedGuid?.let { MmkvManager.decodeServerConfig(it)?.remarks }
+    }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var showSearch by rememberSaveable { mutableStateOf(false) }
@@ -163,7 +207,7 @@ fun MainScreen(
         Scaffold(
             contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
             topBar = {
-                MainTopBar(
+                if (currentTab == MainTab.Configs) MainTopBar(
                     isLoading = isLoading,
                     showSearch = showSearch,
                     searchQuery = searchQuery,
@@ -198,7 +242,7 @@ fun MainScreen(
             val bottomBarHeight = with(LocalDensity.current) { bottomBarHeightPx.toDp() }
 
             Box(Modifier.fillMaxSize()) {
-                if (groups.isNotEmpty()) {
+                if (currentTab == MainTab.Configs && groups.isNotEmpty()) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -260,10 +304,44 @@ fun MainScreen(
                         }
                     }
                 }
+                when (currentTab) {
+                    MainTab.Home -> MainHomeTab(
+                        isRunning = isRunning,
+                        statusText = displayText,
+                        serverName = selectedServerName,
+                        smartConnectEnabled = uiState.smartConnectEnabled,
+                        bottomPadding = bottomBarHeight + 8.dp,
+                        onAction = onAction,
+                        modifier = Modifier.padding(
+                            start = innerPadding.calculateStartPadding(layoutDirection),
+                            top = innerPadding.calculateTopPadding(),
+                            end = innerPadding.calculateEndPadding(layoutDirection)
+                        )
+                    )
+
+                    MainTab.Settings -> MainSettingsTab(
+                        bottomPadding = bottomBarHeight + 8.dp,
+                        probeEnabled = probeEnabled,
+                        onProbeChange = {
+                            NetworkQualityProbe.setEnabled(it)
+                            probeEnabled = it
+                        },
+                        onNavigate = onNavigate,
+                        modifier = Modifier.padding(
+                            start = innerPadding.calculateStartPadding(layoutDirection),
+                            top = innerPadding.calculateTopPadding(),
+                            end = innerPadding.calculateEndPadding(layoutDirection)
+                        )
+                    )
+
+                    MainTab.Configs -> Unit
+                }
                 MainBottomBar(
                     displayText = displayText,
                     isRunning = isRunning,
                     isDarkTheme = isDarkTheme,
+                    selectedTab = currentTab,
+                    onTabSelected = { currentTab = it },
                     onAction = onAction,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)

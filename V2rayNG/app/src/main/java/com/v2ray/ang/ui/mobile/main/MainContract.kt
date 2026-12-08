@@ -31,7 +31,8 @@ data class MainUiState(
     val locateTarget: LocateTarget? = null,
     val confirmRemove: Boolean = false,
     val doubleColumnDisplay: Boolean = false,
-    val shareQRCodeBitmap: Bitmap? = null
+    val shareQRCodeBitmap: Bitmap? = null,
+    val smartConnectEnabled: Boolean = false
 )
 
 /**
@@ -72,6 +73,7 @@ sealed interface MainAction {
 
     data class LocateHandled(val target: LocateTarget) : MainAction
     data class MoveServer(val groupId: String, val fromGuid: String, val toGuid: String) : MainAction
+    data class SetSmartConnect(val enabled: Boolean) : MainAction
     data object Exit : MainAction
 }
 

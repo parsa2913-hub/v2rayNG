@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">v2rayNG</string>
+    <string name="tab_home" translatable="false">Home</string>
+    <string name="tab_configs" translatable="false">Configs</string>
+    <string name="smart_connect_title" translatable="false">Smart Connect</string>
+    <string name="smart_connect_desc" translatable="false">Automatically uses the fastest working config for your network and switches if it drops</string>
+    <string name="smart_connect_need_sub" translatable="false">Select a config from a subscription first</string>
+    <string name="smart_connect_need_more" translatable="false">The subscription needs at least 2 configs</string>
+    <string name="smart_connect_failed" translatable="false">Could not turn on Smart Connect</string>
+    <string name="probe_title" translatable="false">Improve connection quality</string>
+    <string name="probe_desc" translatable="false">Anonymously measures which connection methods work best on your network. Only the operator type and speed numbers are shared. No IP address, no browsing data.</string>
+    <string name="probe_notice_title" translatable="false">Better connection for you</string>
+    <string name="probe_notice_body" translatable="false">To keep your connection fast and stable, the app occasionally runs small, anonymous speed tests of connection methods on your network. It only shares your operator type and speed numbers. It never collects your IP address, the sites you visit or any of your data. It uses very little data and battery. You can turn this off anytime in Settings.</string>
+    <string name="probe_notice_ok" translatable="false">OK</string>
+    <string name="probe_notice_off" translatable="false">Turn off</string>
     <string name="app_widget_name">Switch</string>
     <string name="app_tile_name">Switch</string>
     <string name="app_tile_first_use">Add a profile in the app before using this feature.</string>

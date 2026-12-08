@@ -32,6 +32,7 @@ import com.v2ray.ang.extension.serializable
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
+import com.v2ray.ang.handler.SmartConnectManager
 import com.v2ray.ang.handler.SubscriptionUpdater
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.ui.mobile.main.MainAction
@@ -186,6 +187,7 @@ class MainViewModel(
             selectedGuid = getSelectServer(),
             confirmRemove = getConfirmRemove(),
             doubleColumnDisplay = getDoubleColumnDisplay(),
+            smartConnectEnabled = SmartConnectManager.isEnabled(),
             searchQuery = savedStateHandle[SEARCH_QUERY_KEY] ?: ""
         )
     )
@@ -424,6 +426,7 @@ class MainViewModel(
             is MainAction.ImportManually,
             MainAction.RestartService,
             MainAction.LocateSelectedServer,
+            is MainAction.SetSmartConnect,
             is MainAction.EditServer -> {
                 // Handled by Activity via its onAction lambda
             }
@@ -875,7 +878,44 @@ class MainViewModel(
 
     fun updateSelectedGuid(guid: String) {
         setSelectServer(guid)
-        _uiState.update { it.copy(selectedGuid = guid) }
+        SmartConnectManager.onServerSelected(guid)
+        _uiState.update {
+            it.copy(selectedGuid = guid, smartConnectEnabled = SmartConnectManager.isEnabled())
+        }
+    }
+
+    /**
+     * Switches Smart Connect on or off, refreshes the lists and reports back on the main thread
+     * once the new selection is stored. [onApplied] is only called when the switch really changed.
+     */
+    fun setSmartConnect(enabled: Boolean, onApplied: () -> Unit) {
+        viewModelScope.launch(ioDispatcher) {
+            val result = if (enabled) {
+                SmartConnectManager.enable(app)
+            } else {
+                SmartConnectManager.disable()
+                SmartConnectManager.Result.Enabled
+            }
+            withContext(Dispatchers.Main) {
+                when (result) {
+                    SmartConnectManager.Result.NoSubscription -> toast(R.string.smart_connect_need_sub)
+                    SmartConnectManager.Result.NotEnoughConfigs -> toast(R.string.smart_connect_need_more)
+                    SmartConnectManager.Result.Failed -> toast(R.string.smart_connect_failed)
+                    SmartConnectManager.Result.Enabled -> Unit
+                }
+                _uiState.update {
+                    it.copy(
+                        selectedGuid = getSelectServer(),
+                        smartConnectEnabled = SmartConnectManager.isEnabled()
+                    )
+                }
+            }
+            cacheMutex.withLock { groupDataCache.clear() }
+            setupGroupTab(forceRefresh = true).join()
+            if (result == SmartConnectManager.Result.Enabled) {
+                withContext(Dispatchers.Main) { onApplied() }
+            }
+        }
     }
 
     fun refreshSelectedGuid() {
