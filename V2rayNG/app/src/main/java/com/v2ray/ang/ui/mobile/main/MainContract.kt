@@ -32,7 +32,12 @@ data class MainUiState(
     val confirmRemove: Boolean = false,
     val doubleColumnDisplay: Boolean = false,
     val shareQRCodeBitmap: Bitmap? = null,
-    val smartConnectEnabled: Boolean = false
+    val smartConnectEnabled: Boolean = false,
+    val connectedAtMs: Long = 0L,
+    val totalUp: Long = 0L,
+    val totalDown: Long = 0L,
+    val speedUp: Long = 0L,
+    val speedDown: Long = 0L
 )
 
 /**

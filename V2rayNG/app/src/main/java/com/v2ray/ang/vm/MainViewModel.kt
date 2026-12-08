@@ -115,6 +115,10 @@ class MainViewModel(
         override fun onReceive(context: Context?, intent: Intent?) {
             val safeIntent = intent ?: return
             val requestId = safeIntent.getStringExtra(MessageHelper.EXTRA_REQUEST_ID).orEmpty()
+            if (safeIntent.getIntExtra("key", 0) == AppConfig.MSG_TRAFFIC_STATS) {
+                onTrafficStats(safeIntent.getStringExtra("content"))
+                return
+            }
             val event = when (safeIntent.getIntExtra("key", 0)) {
                 AppConfig.MSG_STATE_RUNNING -> MainServiceEvent.StateRunning
                 AppConfig.MSG_STATE_NOT_RUNNING -> MainServiceEvent.StateNotRunning
@@ -1083,10 +1087,45 @@ class MainViewModel(
     }
 
     // ---------- Running state ----------
+    /** Adds one traffic sample ("up,down,seconds", bytes since the last sample) to the Home tab totals. */
+    private fun onTrafficStats(content: String?) {
+        val parts = content?.split(",") ?: return
+        if (parts.size < 3) return
+        val up = parts[0].toLongOrNull() ?: return
+        val down = parts[1].toLongOrNull() ?: return
+        val seconds = parts[2].toDoubleOrNull()?.takeIf { it > 0.0 } ?: return
+        _uiState.update { state ->
+            if (!state.isRunning) state
+            else state.copy(
+                totalUp = state.totalUp + up,
+                totalDown = state.totalDown + down,
+                speedUp = (up / seconds).toLong(),
+                speedDown = (down / seconds).toLong()
+            )
+        }
+    }
+
+    /** Start time of the current connection; kept in storage so it survives reopening the app. */
+    private fun connectionStartTime(running: Boolean): Long {
+        if (!running) {
+            MmkvManager.encodeSettings(PREF_CONNECTED_AT, "")
+            return 0L
+        }
+        val saved = MmkvManager.decodeSettingsString(PREF_CONNECTED_AT)?.toLongOrNull() ?: 0L
+        if (saved > 0L) return saved
+        return System.currentTimeMillis().also { MmkvManager.encodeSettings(PREF_CONNECTED_AT, it.toString()) }
+    }
+
     private fun updateRunningState(running: Boolean, clearTestingText: Boolean = true) {
         if (!running || clearTestingText) testRequests.invalidateCurrent()
+        val connectedAt = connectionStartTime(running)
         _uiState.update { state ->
             state.copy(
+                connectedAtMs = connectedAt,
+                totalUp = if (running) state.totalUp else 0L,
+                totalDown = if (running) state.totalDown else 0L,
+                speedUp = if (running) state.speedUp else 0L,
+                speedDown = if (running) state.speedDown else 0L,
                 isRunning = running,
                 isTesting = testRequests.isTesting,
                 status = if (!clearTestingText && state.isRunning == running) state.status
@@ -1239,6 +1278,7 @@ class MainViewModel(
     }
 
     private companion object {
+        const val PREF_CONNECTED_AT = "pref_connected_at"
         const val SEARCH_QUERY_KEY = "main_search_query"
         const val TEST_RESULT_FLUSH_INTERVAL_MS = 500L
     }

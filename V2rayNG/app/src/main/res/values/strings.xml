@@ -8,6 +8,14 @@
     <string name="smart_connect_need_sub" translatable="false">Select a config from a subscription first</string>
     <string name="smart_connect_need_more" translatable="false">The subscription needs at least 2 configs</string>
     <string name="smart_connect_failed" translatable="false">Could not turn on Smart Connect</string>
+    <string name="home_server" translatable="false">Server</string>
+    <string name="home_duration" translatable="false">Duration</string>
+    <string name="home_upload" translatable="false">Upload</string>
+    <string name="home_download" translatable="false">Download</string>
+    <string name="home_status" translatable="false">Status</string>
+    <string name="home_speed_test" translatable="false">Speed test</string>
+    <string name="home_speed_test_run" translatable="false">Test</string>
+    <string name="home_live_speed" translatable="false">Show live speed</string>
     <string name="probe_title" translatable="false">Improve connection quality</string>
     <string name="probe_desc" translatable="false">Anonymously measures which connection methods work best on your network. Only the operator type and speed numbers are shared. No IP address, no browsing data.</string>
     <string name="probe_notice_title" translatable="false">Better connection for you</string>

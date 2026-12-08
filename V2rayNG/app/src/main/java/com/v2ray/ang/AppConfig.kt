@@ -191,6 +191,7 @@ object AppConfig {
     /** Message constants for communication. */
     const val MSG_REGISTER_CLIENT = 1
     const val MSG_STATE_RUNNING = 11
+    const val MSG_TRAFFIC_STATS = 91
     const val MSG_STATE_NOT_RUNNING = 12
     const val MSG_UNREGISTER_CLIENT = 2
     const val MSG_STATE_START = 3

@@ -99,9 +99,10 @@ fun MainScreen(
             }
         )
     }
-    val selectedServerName = remember(selectedGuid, groups) {
-        selectedGuid?.let { MmkvManager.decodeServerConfig(it)?.remarks }
+    val selectedProfile = remember(selectedGuid, groups, uiState.smartConnectEnabled) {
+        selectedGuid?.let { MmkvManager.decodeServerConfig(it) }
     }
+    val selectedServerName = selectedProfile?.remarks
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var showSearch by rememberSaveable { mutableStateOf(false) }
@@ -309,7 +310,15 @@ fun MainScreen(
                         isRunning = isRunning,
                         statusText = displayText,
                         serverName = selectedServerName,
+                        serverHost = selectedProfile?.server,
+                        serverIsGroup = selectedProfile?.configType == com.v2ray.ang.enums.EConfigType.POLICYGROUP,
+                        connectedAtMs = uiState.connectedAtMs,
+                        totalUp = uiState.totalUp,
+                        totalDown = uiState.totalDown,
+                        speedUp = uiState.speedUp,
+                        speedDown = uiState.speedDown,
                         smartConnectEnabled = uiState.smartConnectEnabled,
+                        onOpenConfigs = { currentTab = MainTab.Configs },
                         bottomPadding = bottomBarHeight + 8.dp,
                         onAction = onAction,
                         modifier = Modifier.padding(
